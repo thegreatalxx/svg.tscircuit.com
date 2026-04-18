@@ -1,6 +1,7 @@
 import { Resvg } from "@resvg/resvg-js"
 import { existsSync } from "node:fs"
-import { join } from "node:path"
+import { fileURLToPath } from "node:url"
+import { dirname, join } from "node:path"
 
 export type SvgToPngOptions = {
   width?: number
@@ -10,10 +11,14 @@ export type SvgToPngOptions = {
 
 // NOTE: For Node.js, resvg uses fontFiles (array of paths), not fontBuffers!
 function findFontPath(): string | null {
+  const moduleDir = dirname(fileURLToPath(import.meta.url))
+
   const fontPaths = [
     // 1. Bundled DejaVu Sans (best - has full Unicode including Ω, µ, π, etc.)
+    join(moduleDir, "fonts/DejaVuSans.ttf"),
+    // 2. Project-relative fallback (keeps compatibility with the current deployment layout)
     join(process.cwd(), "lib/fonts/DejaVuSans.ttf"),
-    // 2. Next.js bundled Noto Sans (fallback - limited to Latin characters)
+    // 3. Next.js bundled Noto Sans (fallback - limited to Latin characters)
     join(
       process.cwd(),
       "node_modules/next/dist/compiled/@vercel/og/noto-sans-v27-latin-regular.ttf",
@@ -53,6 +58,10 @@ export async function svgToPng(
     resvgOptions.font = {
       fontFiles: [fontPath],
       loadSystemFonts: false, // Use only bundled font for consistent rendering
+      defaultFontFamily: "DejaVu Sans",
+      sansSerifFamily: "DejaVu Sans",
+      serifFamily: "DejaVu Sans",
+      monospaceFamily: "DejaVu Sans Mono",
     }
   } else {
     console.warn("[svgToPng] No custom font found - may not render correctly!")
